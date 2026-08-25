@@ -1,87 +1,73 @@
 import pygame
+import pytmx
+import csv
+import os
 import sys
 import random
-import Floors
 
 #initialize pygame
 pygame.init()
-
-cfloor = Floors.floor1.tiles
-print(cfloor)
 #setup screen configuraiton
 windowSize = pygame.FULLSCREEN
 WIN = pygame.display.set_mode((0, 0), windowSize)
 pygame.display.set_caption("Dungeon Game Demo")
 
-def update_map(cfloor, tile_size, mapping):
-    print(len(cfloor))
-    print(len(cfloor[0]))
-    for x in range(len(cfloor[0])):
-        for y in range(len(cfloor)):
-            WIN.blit(mapping[cfloor[y][x]], (x*tile_size, y*tile_size))
 
 
+tile_map = pytmx.load_pygame("map/First Floor.tmx", pixelalpha = True)
 
-#store screen dimensions
-WINSize = (WIN.get_size())
-tile_size = int(WINSize[1]) // len(cfloor) /2
+scale = 2
+tile_size = tile_map.tilewidth * scale
 
+screen_width, screen_height = WIN.get_size()
 
-#set colours
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
-BLUE = (0, 0, 255)
-WALL_COLOUR = (100, 100, 100)
-FLOOR_COLOUR = (50, 50, 50)
+map_width = tile_map.width * tile_size
+map_height = tile_map.height * tile_size
 
-#This function copies the tile image from the png file at the coordinates that you input
-def get_tile(atlas, column, row):
-    tile = atlas.subsurface(
-        (column * 16, row * 16, 16, 16)
-    ).copy()
-    return pygame.transform.scale(tile, (tile_size, tile_size))
+offset_x = (screen_width - map_width) // 2
+offset_y = (screen_height - map_height) // 2
 
 
+def draw_map(tile_map, surface, offset_x, offset_y):
+    for layer in tile_map.visible_layers:                   #tile_map.visible_layers gives you the layers that are currently visible and the for loop goes through a layer at atime
+        if not isinstance(layer, pytmx.TiledTileLayer):     #checks if the layer is a tiled tile layer, if it isnt, then not is instance is true, so it continues to the next layer
+            continue
+        for x, y, gid in layer:                             #loops through each tile in a layer   #gid is Global Tile ID so if x=4 and y=10 and gid=14, tile 14 is put at position (4, 10)
+            tile = tile_map.get_tile_image_by_gid(gid)      #takes the gid and finds the image associated with it in the tileset
+            if tile is not None:                            #checks if a tile is found, if it isn't then it doesnt attempt to draw it, if it did, the if statement runs
+                tile = pygame.transform.scale(
+                    tile,                                   #scales the tile
+                    (tile_size, tile_size)
+                )
+                surface.blit(tile, (offset_x + x * tile_size, offset_y + y * tile_size)       #blit draws the tile at this position
 
-#Load atlases to get tiles from
-wall_atlas = pygame.image.load(
-    "atlas_walls_low-16x16.png"
-).convert_alpha()                   #convert_alpha() converts the image to a format that Pygame can use while preserving any transparent parts of the image
+                             )
 
-floor_atlas = pygame.image.load(
-    "atlas_floor-16x16.png"
-).convert_alpha()
+clock = pygame.time.Clock()
+running = True
 
-#map colours to tile numbers
-mapping = {"0": get_tile(floor_atlas, 0, 0),
-           "1": get_tile(wall_atlas, 0, 0),
-           "2": get_tile(wall_atlas, 0, 3),
-           "3": get_tile(wall_atlas, 1, 0),
-           "4": get_tile(wall_atlas, 0, 2)
-        }
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
 
-for key in mapping:
-    mapping[key] = pygame.transform.scale(mapping[key], (tile_size, tile_size))
-
-changes = True
-
-done = False
-while not done:
-    if changes:
-        update_map(cfloor, tile_size, mapping)
-        changes = False
-
+    WIN.fill((0, 0, 0))
+    draw_map(tile_map, WIN, offset_x, offset_y)
     pygame.display.flip()
+    clock.tick(60) 
 
-#main game loop
-#clock = pygame.time.Clock()
-#running = True
-#while running:
-#    clock.tick(60)
+pygame.quit()
 
-#    for event in pygame.event.get():
-#        if event.type == pygame.QUIT:
-#            running = False
-        
+
+
+
+
+
+
+
+
+
+
+
 
 
